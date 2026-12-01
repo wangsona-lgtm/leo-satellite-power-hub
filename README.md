@@ -1,2 +1,36 @@
-# leo-satellite-power-hub
-全球低軌衛星上下游產業鏈 × 馬斯克太空發電戰情觀測站 | Global LEO Satellite &amp; Space-Based Solar Power Terminal
+# 全球低軌衛星上下游產業鏈 × 馬斯克太空發電戰情觀測站
+## Global LEO Satellite Ecosystem & Space-Based Solar Power Terminal
+
+本站為專為法人機構、產業研究員與科技投資人打造的高階互動式戰情終端，深度剖析**低軌衛星（LEO）全球上下游產業鏈**，並全面解密**馬斯克（Elon Musk）旗下 SpaceX 獲得美國 FCC 核准之「Starmind 百萬星鏈算力星座」與「太空發電（Space-Based Solar Power）」**的劃時代商業革命。
+
+---
+
+### 🌟 核心功能模組
+
+1. **🌐 全球低軌衛星 × 太空發電互動拓撲圖 (Interactive Space Topology)**
+   * 三大層級（上游、中游、下游）與 15+ 關鍵技術節點全景視覺化。
+   * 點選任意節點（如昇達科、華通、中美晶、SpaceX 星艦、Starmind 太空超算），動態點亮全鏈流向與節點規格細節。
+
+2. **🚀 馬斯克 Starmind 太空算力 × 太空太陽能深度專案**
+   * 解密「地面 AI 缺電、缺水、缺土地」痛點與太空「1,361 W/m² 24H 恆定恆星太陽能」解法。
+   * 三大殺手鐧技術：太空太陽能、真空熱輻射散熱 (Radiative Cooling) 與 Starship 星艦入軌成本革新。
+   * SpaceX Starlink 歷代演進時間軸（v1.0 -> v1.5 -> v2.0 Mini -> v3.0 -> Starmind）。
+
+3. **🧮 軌道 AI vs. 地面機房 3 年 TCO 與電能效益試算器**
+   * 支援 2,000 ~ 50,000 顆 AI 晶片部署規模與星艦發射成本滑桿動態試算。
+   * 實時對比地面電費、PUE 冷卻、土地水耗 vs. 太空零電費的百億級經濟節省。
+
+4. **📡 全球與台灣「太空發電 × 衛星概念股」戰情室**
+   * 涵蓋昇達科 (3491)、華通 (2313)、台光電 (2383)、中美晶 (5483)、元晶 (6443)、萊德光電-KY (7717)、穩懋 (3105)、啟碁 (6285)、健策 (3653) 等 20+ 檔台美股標竿。
+   * 支援賽道標籤篩選與即時模糊搜尋。
+
+5. **📊 概念股財務矩陣與 ROIC-WACC 評級大表**
+   * 以經濟附加價值 (EVA) 評估每家廠商在低軌衛星世代交替中的真實股東價值創造力。
+
+6. **🎨 專業科技金融淺色模式 (Light Theme)**
+   * 高對比、清晰銳利的現代面板，右上角支援一鍵切換深色/淺色主題。
+
+---
+
+### 🚀 線上即時展示
+* **Live Site**: https://wangsona-lgtm.github.io/leo-satellite-power-hub/

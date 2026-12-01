@@ -1,0 +1,501 @@
+/* ==========================================================================
+   低軌衛星與太空發電模組專用樣式表 (LEO Satellite & Space Components)
+   淺色面板為預設 · 極致銳利對比度與現代航太科技風格
+   ========================================================================== */
+
+/* 拓撲 SVG 區塊 */
+.sat-topo-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 24px;
+  box-shadow: var(--card-shadow);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.sat-topo-header {
+  margin-bottom: 16px;
+}
+.sat-svg-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--svg-canvas-bg);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+}
+.sat-svg-canvas {
+  width: 100%;
+  min-width: 900px;
+  height: auto;
+  display: block;
+}
+
+/* 節點樣式 */
+.sat-topo-node {
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.sat-node-rect {
+  fill: var(--bg-card);
+  stroke-width: 1.5;
+  transition: all 0.2s ease;
+}
+[data-theme="dark"] .sat-node-rect {
+  fill: #0c1426;
+}
+.sat-node-title {
+  fill: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 800;
+  font-family: var(--font-main);
+  user-select: none;
+}
+.sat-node-sub {
+  fill: var(--text-muted);
+  font-size: 9.5px;
+  font-family: var(--font-mono);
+  user-select: none;
+}
+.sat-node-margin {
+  font-size: 9.5px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  user-select: none;
+}
+.sat-core-rect {
+  fill: var(--bg-card-sub) !important;
+  stroke-width: 2.2 !important;
+  filter: drop-shadow(0 2px 8px var(--space-purple-glow));
+}
+[data-theme="dark"] .sat-core-rect {
+  fill: #131a33 !important;
+  filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.5));
+}
+
+.sat-topo-node:hover .sat-node-rect {
+  stroke-width: 2.2;
+  filter: drop-shadow(0 4px 12px var(--space-cyan-glow));
+  fill: var(--bg-card-hover);
+}
+.sat-topo-node.active-node .sat-node-rect {
+  stroke: var(--space-cyan) !important;
+  stroke-width: 2.8;
+  fill: var(--bg-card);
+  filter: drop-shadow(0 4px 14px var(--space-cyan-glow));
+}
+.sat-topo-node.related-node .sat-node-rect {
+  stroke-width: 2.2;
+  filter: drop-shadow(0 3px 10px var(--space-purple-glow));
+  fill: var(--bg-card-sub);
+}
+.sat-topo-node.dimmed {
+  opacity: 0.22;
+}
+
+/* 動態光流連線 */
+@keyframes satFlowDash {
+  0% { stroke-dashoffset: 40; }
+  100% { stroke-dashoffset: 0; }
+}
+.sat-topo-link {
+  stroke: #94a3b8;
+  stroke-width: 1.5;
+  stroke-opacity: 0.6;
+  fill: none;
+  transition: stroke 0.25s, opacity 0.25s;
+}
+[data-theme="dark"] .sat-topo-link {
+  stroke: rgba(100, 116, 139, 0.35);
+}
+.sat-topo-link.dimmed {
+  opacity: 0.08;
+}
+.sat-topo-link.active-flow {
+  stroke: var(--space-cyan);
+  stroke-width: 2.6;
+  stroke-opacity: 1;
+  stroke-dasharray: 6 3;
+  animation: satFlowDash 0.8s linear infinite;
+  filter: drop-shadow(0 0 6px var(--space-cyan-glow));
+}
+
+/* 拓撲檢查面板 */
+.sat-inspector-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 18px 22px;
+  box-shadow: var(--card-shadow);
+}
+.sat-inspector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.sat-metric-box {
+  background: var(--bg-card-sub);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 11.5px;
+}
+.sat-metric-label {
+  display: block;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.sat-metric-val {
+  font-size: 12.5px;
+  color: var(--text-main);
+  font-weight: 600;
+}
+.sat-ticker-tag {
+  background: rgba(67, 56, 202, 0.08);
+  border: 1px solid rgba(67, 56, 202, 0.25);
+  color: var(--space-indigo);
+  padding: 3px 9px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.sat-reset-btn {
+  background: var(--bg-card);
+  border: 1px dashed var(--border-card);
+  color: var(--text-secondary);
+  padding: 6px 14px;
+  border-radius: 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.sat-reset-btn:hover {
+  border-color: var(--space-indigo);
+  color: var(--space-indigo);
+  background: rgba(67, 56, 202, 0.05);
+}
+
+/* Starmind 專屬旗艦 Banner */
+.starmind-hero-banner {
+  background: linear-gradient(135deg, rgba(67, 56, 202, 0.08), rgba(2, 132, 199, 0.06), rgba(5, 150, 105, 0.06));
+  border: 1px solid rgba(67, 56, 202, 0.25);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  box-shadow: var(--card-shadow);
+}
+.starmind-breakthroughs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.starmind-breakthrough-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 20px;
+  border-top: 3px solid var(--space-indigo);
+  box-shadow: var(--card-shadow);
+}
+.starmind-breakthrough-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.starmind-breakthrough-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Starlink 世代演進時間軸 */
+.sat-timeline-scroll {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  margin-bottom: 26px;
+}
+.sat-gen-card {
+  min-width: 220px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 16px;
+  flex-shrink: 0;
+  position: relative;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.2s, border-color 0.2s;
+}
+.sat-gen-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--space-indigo);
+}
+.sat-gen-card.active-gen {
+  border: 2px solid var(--space-indigo);
+  box-shadow: 0 4px 14px var(--space-purple-glow);
+}
+.sat-gen-badge {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--text-main);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.sat-gen-pill {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(67, 56, 202, 0.12);
+  color: var(--space-indigo);
+  font-weight: bold;
+}
+
+/* TCO 試算器樣式 */
+.tco-calc-wrapper {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 26px;
+  margin-bottom: 30px;
+  box-shadow: var(--card-shadow);
+}
+.tco-header-card {
+  margin-bottom: 22px;
+}
+.tco-savings-badge {
+  background: rgba(5, 150, 105, 0.08);
+  border: 1px solid rgba(5, 150, 105, 0.25);
+  padding: 14px 22px;
+  border-radius: 10px;
+  text-align: right;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.tco-controls-panel {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  background: var(--bg-card-sub);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin-bottom: 24px;
+}
+.tco-control-item {
+  flex: 1;
+  min-width: 260px;
+}
+.tco-slider {
+  width: 100%;
+  accent-color: var(--space-cyan);
+  cursor: pointer;
+}
+.tco-mode-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.tco-mode-btn:hover {
+  border-color: var(--space-indigo);
+  color: var(--space-indigo);
+}
+.tco-mode-btn.active {
+  background: var(--space-indigo);
+  border-color: var(--space-indigo);
+  color: #ffffff;
+  box-shadow: 0 2px 8px var(--space-purple-glow);
+}
+
+.tco-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 20px;
+}
+.tco-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--card-shadow);
+}
+.tco-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.tco-metric-main {
+  background: var(--bg-card-sub);
+  border: 1px solid var(--border-subtle);
+  padding: 14px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+.tco-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+.tco-breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px dashed var(--border-subtle);
+  padding-bottom: 5px;
+}
+.tco-card-footer {
+  margin-top: auto;
+  font-size: 11.5px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  line-height: 1.5;
+}
+
+/* 概念股網格與卡片 */
+.sat-stocks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+  margin-bottom: 30px;
+}
+.sat-stock-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--card-shadow);
+  transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.sat-stock-card:hover {
+  border-color: var(--space-indigo);
+  transform: translateY(-2px);
+  box-shadow: var(--card-shadow-hover);
+}
+.sat-stock-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.sat-price-badge {
+  font-size: 19px;
+  font-weight: 900;
+  font-family: var(--font-mono);
+  color: var(--text-main);
+}
+.sat-metrics-row {
+  display: flex;
+  gap: 14px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* 財務指標大表樣式 */
+.arch-table-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 24px;
+  box-shadow: var(--card-shadow);
+}
+.arch-table-header {
+  padding: 16px 20px;
+  background: var(--bg-card-sub);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.arch-table-wrapper {
+  overflow-x: auto;
+}
+.arch-spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  text-align: left;
+}
+.arch-spec-table th {
+  background: var(--bg-card-sub);
+  color: var(--text-secondary);
+  font-weight: 700;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+.arch-spec-table td {
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-main);
+  white-space: nowrap;
+}
+.arch-spec-table tr:hover td {
+  background: rgba(67, 56, 202, 0.03);
+}
+
+.fin-badge-green {
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 10.5px;
+}
+.fin-badge-red {
+  color: #be123c;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 10.5px;
+}
+.fin-badge-purple {
+  color: #6d28d9;
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 10.5px;
+}
+.fin-badge-cyan {
+  color: #0284c7;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 10.5px;
+}
