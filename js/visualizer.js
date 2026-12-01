@@ -464,15 +464,22 @@ class SatelliteVisualizer {
       });
     });
 
-    const btnRf = this.container.querySelector("#filterRfBtn");
-    const btnPcb = this.container.querySelector("#filterPcbBtn");
-    const btnSolar = this.container.querySelector("#filterSolarBtn");
-    const btnStarmind = this.container.querySelector("#filterStarmindBtn");
+    const quickBtns = [
+      { el: this.container.querySelector("#filterRfBtn"), id: "up_rf" },
+      { el: this.container.querySelector("#filterPcbBtn"), id: "up_pcb" },
+      { el: this.container.querySelector("#filterSolarBtn"), id: "up_solar" },
+      { el: this.container.querySelector("#filterStarmindBtn"), id: "down_starmind" }
+    ];
 
-    if (btnRf) btnRf.addEventListener("click", () => this.selectNode("up_rf"));
-    if (btnPcb) btnPcb.addEventListener("click", () => this.selectNode("up_pcb"));
-    if (btnSolar) btnSolar.addEventListener("click", () => this.selectNode("up_solar"));
-    if (btnStarmind) btnStarmind.addEventListener("click", () => this.selectNode("down_starmind"));
+    quickBtns.forEach(item => {
+      if (item.el) {
+        item.el.addEventListener("click", () => {
+          quickBtns.forEach(b => b.el && b.el.classList.remove("active"));
+          item.el.classList.add("active");
+          this.selectNode(item.id);
+        });
+      }
+    });
   }
 }
 
