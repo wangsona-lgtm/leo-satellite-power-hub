@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 2. 渲染核心功能模組
   renderKpis();
+  renderPanoramaSection();
   initVisualizer();
   renderTierCards();
   renderStarmindSection();
@@ -82,6 +83,91 @@ function renderKpis() {
       <div class="kpi-sub">${k.sub}</div>
     </div>
   `).join('');
+}
+
+function renderPanoramaSection() {
+  const container = document.getElementById('panoramaDiagramContainer');
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="sat-topo-section" style="margin-bottom:24px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+        <div>
+          <div class="live-pill" style="display:inline-flex; margin-bottom:6px;">
+            <span class="live-dot"></span>
+            <span>一圖看懂上中下游 · 雙主軸完整脈絡</span>
+          </div>
+          <h2 style="font-size:20px; font-weight:900; color:var(--text-main);">
+            🗺️ 全球低軌衛星 (LEO) × 馬斯克太空發電上中下游產業鏈全景圖
+          </h2>
+          <p style="font-size:12px; color:var(--text-secondary); margin-top:3px;">
+            清晰拆解<strong>上游關鍵材料與太空太陽能</strong> ➔ <strong>中游火箭發射、衛星整機與真空散熱</strong> ➔ <strong>下游地面終端與 Starmind 軌道 AI 算力</strong>，含所有台美核心概念股代號！
+          </p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <a href="images/leo_space_power_chain.svg" target="_blank" rel="noopener" class="tco-mode-btn active" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+            🔍 新分頁放大檢視原圖
+          </a>
+        </div>
+      </div>
+
+      <!-- 高解析向量全景圖 -->
+      <div style="border:1px solid var(--border-subtle); border-radius:12px; overflow-x:auto; background:#f8fafc; box-shadow:var(--card-shadow); margin-bottom:18px;">
+        <img src="images/leo_space_power_chain.svg" alt="全球低軌衛星與馬斯克太空發電上中下游產業鏈全景圖" style="width:100%; min-width:960px; height:auto; display:block;" loading="eager" />
+      </div>
+
+      <!-- 雙主軸上中下游快速對照表 -->
+      <div class="arch-table-wrapper" style="border:1px solid var(--border-subtle); border-radius:10px; overflow:hidden;">
+        <table class="arch-spec-table">
+          <thead>
+            <tr>
+              <th style="width:180px;">產業主軸</th>
+              <th style="color:#5b21b6;">🧬 1. 上游（關鍵材料 / 元件 / 電池）</th>
+              <th style="color:#0369a1;">⚡ 2. 中游（系統整合 / 發射 / 散熱）</th>
+              <th style="color:#047857;">☁️ 3. 下游（終端設備 / 軌道應用）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="fin-badge-purple" style="background:#fef3c7; color:#b45309; border-color:#fcd34d;">☀️ 主軸 A：馬斯克太空發電鏈</span></td>
+              <td style="white-space:normal; line-height:1.55;">
+                <strong>太空太陽能/鈣鈦礦</strong>：中美晶(5483)、元晶(6443)、盟立(2464)、茂迪(6244)、國碩(2405)<br>
+                <strong>晶片均熱與航太閥件</strong>：健策(3653)、公準(3178)、協易機(4533)
+              </td>
+              <td style="white-space:normal; line-height:1.55;">
+                <strong>展開式太空太陽能翼</strong>：Rocket Lab (RKLB)、Redwire (RDW)、First Solar (FSLR)<br>
+                <strong>軌道真空熱輻射冷卻</strong>：奇鋐(3017)、雙鴻(3324)<br>
+                <strong>重型火箭發射</strong>：SpaceX Starship 星艦
+              </td>
+              <td style="white-space:normal; line-height:1.55;">
+                <strong>Starmind 百萬星鏈太空 AI 資料中心</strong><br>
+                軌道就地採集 1,361 W/m² 免費太陽能跑 AI 模型，零電費、零水耗、零地球碳排
+              </td>
+            </tr>
+            <tr>
+              <td><span class="fin-badge-cyan">📡 主軸 B：低軌衛星通訊鏈</span></td>
+              <td style="white-space:normal; line-height:1.55;">
+                <strong>毫米波高頻元件</strong>：昇達科(3491)、新復興(4909)<br>
+                <strong>太空級 HDI / CCL</strong>：華通(2313)、台光電(2383)、耀華(2367)、敬鵬(2355)<br>
+                <strong>星間雷射 ISL</strong>：萊德光電-KY(7717)、聯鈞(3450)、聯亞(3081)<br>
+                <strong>射頻 PA</strong>：穩懋(3105)、同欣電(6271)、全訊(5222)
+              </td>
+              <td style="white-space:normal; line-height:1.55;">
+                <strong>衛星整機製造</strong>：SpaceX Starlink V3<br>
+                <strong>商業火箭發射</strong>：SpaceX Falcon 9 / Starship<br>
+                <strong>地面閘道基地台</strong>：台揚(2314)、兆赫(2485)、百一(6152)
+              </td>
+              <td style="white-space:normal; line-height:1.55;">
+                <strong>用戶端接收器 Dishy 與線纜</strong>：啟碁(6285)、萬泰科(6190)、金寶(2312)、耀登(3138)<br>
+                <strong>手機直連衛星</strong>：AST SpaceMobile (ASTS)、T-Mobile<br>
+                <strong>國防專網</strong>：美國國防星盾 Starshield
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
 }
 
 function initVisualizer() {

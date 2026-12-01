@@ -100,24 +100,26 @@
 }
 .sat-topo-link {
   stroke: #94a3b8;
-  stroke-width: 1.5;
-  stroke-opacity: 0.6;
+  stroke-width: 1.9;
+  stroke-opacity: 0.72;
   fill: none;
-  transition: stroke 0.25s, opacity 0.25s;
+  transition: stroke 0.25s, opacity 0.25s, stroke-width 0.25s;
 }
 [data-theme="dark"] .sat-topo-link {
-  stroke: rgba(100, 116, 139, 0.35);
+  stroke-opacity: 0.65;
 }
 .sat-topo-link.dimmed {
   opacity: 0.08;
 }
 .sat-topo-link.active-flow {
-  stroke: var(--space-cyan);
-  stroke-width: 2.6;
+  stroke-width: 3;
   stroke-opacity: 1;
-  stroke-dasharray: 6 3;
+  stroke-dasharray: 7 4;
   animation: satFlowDash 0.8s linear infinite;
   filter: drop-shadow(0 0 6px var(--space-cyan-glow));
+}
+.sat-link-power.active-flow {
+  filter: drop-shadow(0 0 6px rgba(217, 119, 6, 0.55));
 }
 
 /* 拓撲檢查面板 */
