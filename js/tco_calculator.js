@@ -1,15 +1,18 @@
 /**
- * 太空軌道 AI 資料中心 vs. 地面傳統 AI 資料中心 3 年 TCO 成本效益與電能試算引擎
- * (Orbital AI Datacenter vs. Ground AI Datacenter 3-Year TCO & Energy Calculator)
+ * 太空軌道 vs. 地面資料中心「每 kW 經濟性」與總持有成本 (TCO) 互動試算引擎 (v2)
+ * 明確拆解：發射成本 ($/kg)、太空太陽能板 ($/kW)、真空輻射散熱板 ($/kW)、折舊年限 (年) 與地面電價 ($/kWh)
+ * 並整合史蒂芬－波茲曼定律 (Stefan-Boltzmann Law) 估算實際所需真空散熱面積，平衡呈現物理瓶頸與 <$100/kg 臨界點。
  */
 
 class SpaceTcoCalculator {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
-    this.gpuCount = 10000; // 預設 10,000 顆 AI 晶片 (相當於一座 10MW 大型超算叢集)
-    this.launchCostPerKg = 120; // Starship 星艦成熟商業目標發射成本每公斤 120 美元
-    this.powerPriceGround = 0.11; // 地面 AI 專線工業電價每度 0.11 美元
-    this.years = 5; // 5 年運維週期 (符合星鏈衛星壽命與資料中心折舊年限)
+    this.clusterMw = 10;          // 部署規模 (MW, 1 MW ≈ 1,000 顆 1kW AI 晶片)
+    this.launchCostPerKg = 100;   // Starship 發射成本 ($/kg)
+    this.solarCostPerKw = 3500;   // 太空太陽能陣列單價 ($/kW, 含展開機構)
+    this.radiatorCostPerKw = 2800;// 真空熱輻射散熱板單價 ($/kW, 含熱管)
+    this.depreciationYears = 5;   // 折舊年限 / 衛星離軌壽命 (年)
+    this.groundPowerPrice = 0.11; // 地面 AI 專線電價 ($/kWh)
     this.init();
   }
 
@@ -18,266 +21,319 @@ class SpaceTcoCalculator {
     this.render();
   }
 
-  setGpuCount(count) {
-    this.gpuCount = parseInt(count, 10);
-    this.render();
-  }
-
-  setLaunchCost(cost) {
-    this.launchCostPerKg = parseInt(cost, 10);
+  applyPreset(preset) {
+    if (preset === "falcon9") {
+      this.launchCostPerKg = 1800;
+      this.solarCostPerKw = 6000;
+      this.radiatorCostPerKw = 4500;
+      this.depreciationYears = 5;
+    } else if (preset === "starship_early") {
+      this.launchCostPerKg = 400;
+      this.solarCostPerKw = 4500;
+      this.radiatorCostPerKw = 3200;
+      this.depreciationYears = 5;
+    } else if (preset === "starship_mature") {
+      this.launchCostPerKg = 80;
+      this.solarCostPerKw = 2800;
+      this.radiatorCostPerKw = 2200;
+      this.depreciationYears = 5;
+    }
     this.render();
   }
 
   calculate() {
-    const n = this.gpuCount;
+    const totalKw = this.clusterMw * 1000; // 1 MW = 1,000 kW IT 運算負載
+    const yrs = this.depreciationYears;
 
-    // 1. 地面傳統 AI 資料中心 (Ground Datacenter, 5 年 TCO)
-    const chipCostPerUnit = 32000; // 單晶片採購價
-    const groundServerChassisPerChip = 4500; // 伺服器主板、機櫃與液冷分攤
-    const groundHardwareTotal = n * (chipCostPerUnit + groundServerChassisPerChip);
+    // === A. 地面資料中心每 kW 成本拆解 ($/kW) ===
+    // 1. 機房土建、變電所、電力併網與水冷設施 CAPEX (業界 AI 機房約 $11,500/kW，按 10 年資產攤提折算至使用年限)
+    const groundFacilityPerKw = Math.round(11500 * (yrs / 10) + 4500); // 含機櫃與前期併網成本
+    // 2. 電力費用：PUE 1.25，每年 8,760 小時 × 電價 × 年限
+    const groundKwhPerKw = 1.25 * 8760 * yrs;
+    const groundPowerPerKw = Math.round(groundKwhPerKw * this.groundPowerPrice);
+    // 3. 地面運維、水冷補水與碳費 (約 $650/kW-yr)
+    const groundOmWaterPerKw = Math.round(650 * yrs);
+    // 4. 伺服器運算晶片 (IT 硬體本身每 kW 約 $32,000，設為比較基準)
+    const itChipPerKw = 32000;
+    // 不含晶片之基礎設施與能源 $/kW 總成本 (Infrastructure + Energy $/kW — 最能看出太空 vs 地面純能源基建差異)
+    const groundInfraEnergyPerKw = groundFacilityPerKw + groundPowerPerKw + groundOmWaterPerKw;
+    const groundTotalPerKw = itChipPerKw + groundInfraEnergyPerKw;
 
-    // 地面電耗：單晶片等效 1000W，PUE 1.25 (散熱冷卻耗電)
-    const groundPowerKw = (n * 1000 * 1.25) / 1000; // 總千瓦數 (10,000 顆 = 12.5 MW)
-    const groundElectricityKwh = groundPowerKw * 24 * 365 * this.years;
-    const groundPowerCost = groundElectricityKwh * this.powerPriceGround;
+    // === B. 太空軌道資料中心每 kW 成本拆解 ($/kW) ===
+    // 單位 kW 系統總重量：運算模組 (~6 kg) + 太陽能陣列 (~8 kg) + 真空輻射散熱板 (~12 kg) + 衛星本體結構 (~4 kg) = 30 kg/kW
+    const kgPerKw = 30;
+    const spaceLaunchPerKw = Math.round(kgPerKw * this.launchCostPerKg);
+    const spaceSolarPerKw = this.solarCostPerKw;
+    const spaceRadiatorPerKw = this.radiatorCostPerKw;
+    // 抗輻射加固溢價與三模冗餘/無法維修風險折損 (+12% IT 硬體成本，約 $3,840/kW)
+    const spaceRadOverheadPerKw = Math.round(itChipPerKw * 0.12);
+    // 太空能源、發射、散熱與抗輻射總基礎設施成本 (100% 須於 yrs 年衛星壽命內攤提歸零！)
+    const spaceInfraEnergyPerKw = spaceLaunchPerKw + spaceSolarPerKw + spaceRadiatorPerKw + spaceRadOverheadPerKw;
+    const spaceTotalPerKw = itChipPerKw + spaceInfraEnergyPerKw;
 
-    // 地面土地、變電所、機房土建與電力基礎設施 (業界標準約 $10M/MW -> $12,500/晶片)
-    const groundFacilityCost = n * 12500;
-    const groundWaterCarbonCost = n * 2200; // 5 年水冷補水、維運與碳費分攤
-    const groundTotalTco = groundHardwareTotal + groundPowerCost + groundFacilityCost + groundWaterCarbonCost;
+    // 年化每 kW 成本 ($/kW-yr)
+    const groundPerKwYr = Math.round(groundInfraEnergyPerKw / yrs);
+    const spacePerKwYr = Math.round(spaceInfraEnergyPerKw / yrs);
 
-    // 2. 馬斯克 Starmind 太空軌道 AI 資料中心 (Orbital Datacenter, 5 年 TCO)
-    // 抗輻射加固運算模組與輕量化衛星整合機箱
-    const spaceChipCost = chipCostPerUnit * 1.08; // 抗輻射加固溢價 8%
-    const spaceChassisPerChip = 1800; // 衛星一體化碳纖結構，免除傳統地面機櫃
-    const spaceHardwareTotal = n * (spaceChipCost + spaceChassisPerChip);
+    // 損益兩平發射成本 ($/kg) — 讓 spaceInfraEnergyPerKw === groundInfraEnergyPerKw
+    const breakEvenLaunchPerKg = Math.round(
+      (groundInfraEnergyPerKw - (spaceSolarPerKw + spaceRadiatorPerKw + spaceRadOverheadPerKw)) / kgPerKw
+    );
 
-    // 發射成本：每顆運算節點 (含共享衛星本體、輻射散熱板與折疊太陽能翼) 攤提重量約 20 kg
-    const weightPerChipKg = 20;
-    const totalWeightKg = n * weightPerChipKg;
-    const totalLaunchCost = totalWeightKg * this.launchCostPerKg;
+    // 總專案差額 (美元)
+    const diffPerKw = groundInfraEnergyPerKw - spaceInfraEnergyPerKw; // 正數 = 太空勝出
+    const isSpaceCheaper = diffPerKw >= 0;
+    const totalSavingsUsd = diffPerKw * totalKw;
+    const totalSavingsTwdYi = ((Math.abs(totalSavingsUsd) * 32.2) / 100000000).toFixed(1);
+    const diffPct = ((Math.abs(diffPerKw) / groundInfraEnergyPerKw) * 100).toFixed(1);
 
-    // 太空展開式高效率鈣鈦礦/砷化鎵太陽能陣列成本
-    const spaceSolarCost = n * 3500;
-
-    // 軌道真空熱輻射板 (Radiator) 散熱系統成本
-    const spaceRadiatorCost = n * 2800;
-
-    // 太空運維電費與冷卻水耗：$0 (恆星太陽能無限免費！)
-    const spaceElectricityCost = 0;
-
-    const spaceTotalTco = spaceHardwareTotal + totalLaunchCost + spaceSolarCost + spaceRadiatorCost + spaceElectricityCost;
-
-    // 3. 節省效益與星艦損益兩平發射成本
-    const savingsUsd = groundTotalTco - spaceTotalTco;
-    const isSpaceCheaper = savingsUsd >= 0;
-    const savingsPct = ((Math.abs(savingsUsd) / groundTotalTco) * 100).toFixed(1);
-    const savingsTwdYi = ((Math.abs(savingsUsd) * 32.2) / 100000000).toFixed(1);
-    const savedKwhYi = (groundElectricityKwh / 100000000).toFixed(2);
-    const savedWaterTons = Math.round(n * 24 * 365 * this.years * 0.004); // 蒸發冷卻水消耗 (公噸)
-    const breakEvenLaunchCost = Math.max(0, Math.round((groundTotalTco - (spaceHardwareTotal + spaceSolarCost + spaceRadiatorCost)) / totalWeightKg));
+    // 物理檢驗：Stefan-Boltzmann 真空輻射散熱板面積 (~1.55 m² / kW at 330K 雙面淨輻射)
+    const radiatorAreaSqm = Math.round(totalKw * 1.55);
+    const basketballCourts = (radiatorAreaSqm / 420).toFixed(1);
+    const totalLaunchTons = Math.round((totalKw * kgPerKw) / 1000);
+    const starshipFlights = (totalLaunchTons / 150).toFixed(1);
+    const savedElectricityYiKwh = ((groundKwhPerKw * totalKw) / 100000000).toFixed(2);
 
     return {
-      n,
-      years: this.years,
-      launchCost: this.launchCostPerKg,
-      breakEvenLaunchCost,
-      isSpaceCheaper,
+      totalKw, yrs, kgPerKw,
       ground: {
-        hardware: groundHardwareTotal,
-        power: groundPowerCost,
-        facility: groundFacilityCost,
-        waterCarbon: groundWaterCarbonCost,
-        total: groundTotalTco
+        facility: groundFacilityPerKw,
+        power: groundPowerPerKw,
+        omWater: groundOmWaterPerKw,
+        infraTotal: groundInfraEnergyPerKw,
+        totalWithChips: groundTotalPerKw,
+        perKwYr: groundPerKwYr
       },
       space: {
-        hardware: spaceHardwareTotal,
-        launch: totalLaunchCost,
-        solar: spaceSolarCost,
-        radiator: spaceRadiatorCost,
-        power: spaceElectricityCost,
-        total: spaceTotalTco,
-        weightKg: totalWeightKg
+        launch: spaceLaunchPerKw,
+        solar: spaceSolarPerKw,
+        radiator: spaceRadiatorPerKw,
+        radOverhead: spaceRadOverheadPerKw,
+        infraTotal: spaceInfraEnergyPerKw,
+        totalWithChips: spaceTotalPerKw,
+        perKwYr: spacePerKwYr
       },
-      savingsUsd,
-      savingsPct,
-      savingsTwdYi,
-      savedKwhYi,
-      savedWaterTons
+      breakEvenLaunchPerKg,
+      diffPerKw,
+      isSpaceCheaper,
+      totalSavingsUsd,
+      totalSavingsTwdYi,
+      diffPct,
+      radiatorAreaSqm,
+      basketballCourts,
+      totalLaunchTons,
+      starshipFlights,
+      savedElectricityYiKwh
     };
   }
 
   render() {
-    const res = this.calculate();
-    const badgeColor = res.isSpaceCheaper ? '#059669' : '#e11d48';
-    const badgeBg = res.isSpaceCheaper ? 'rgba(5, 150, 105, 0.08)' : 'rgba(225, 29, 72, 0.08)';
-    const badgeBorder = res.isSpaceCheaper ? 'rgba(5, 150, 105, 0.25)' : 'rgba(225, 29, 72, 0.25)';
+    const r = this.calculate();
+    const maxBarVal = Math.max(r.ground.infraTotal, r.space.infraTotal, 1);
+    const pct = (v) => ((v / maxBarVal) * 100).toFixed(1);
+
+    const badgeColor = r.isSpaceCheaper ? "#059669" : "#e11d48";
+    const badgeBg = r.isSpaceCheaper ? "rgba(5, 150, 105, 0.08)" : "rgba(225, 29, 72, 0.08)";
+    const badgeBorder = r.isSpaceCheaper ? "rgba(5, 150, 105, 0.28)" : "rgba(225, 29, 72, 0.28)";
 
     this.container.innerHTML = `
       <div class="tco-calc-wrapper">
-        <!-- 頂部看板 -->
+        <!-- 頂部標題與核心結論 -->
         <div class="tco-header-card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
             <div>
               <div class="live-pill" style="display:inline-flex; margin-bottom:6px;">
                 <span class="live-dot"></span>
-                <span>量化財務模型 · ${res.years} 年全生命週期總持有成本 (TCO)</span>
+                <span>每 kW 經濟性壓力測試 · 驗證「<$100/kg」核心論點</span>
               </div>
               <h2 style="font-size:20px; font-weight:900;">
-                🛰️ 太空軌道 AI 資料中心 vs. 地面傳統機房 ${res.years} 年 TCO 與電能效益試算器
+                🧮 太空 vs. 地面資料中心「每 kW 成本 ($/kW)」互動試算器
               </h2>
-              <p style="font-size:12px; color:var(--text-secondary); margin-top:3px; max-width:850px;">
-                為什麼 Starship 星艦發射成本是太空 AI 的勝負關鍵？當發射成本降至 <strong>$${res.breakEvenLaunchCost} / kg</strong> 黃金交叉點以下，太空中<strong>零電費、零水耗、零變電所土建</strong>的優勢將徹底超越運載費用，讓軌道超算具備壓倒性經濟效益！
+              <p style="font-size:12px; color:var(--text-secondary); margin-top:4px; max-width:820px; line-height:1.6;">
+                排除雙方相同的 GPU 採購基準後，直接對決<strong>每 1 kW 算力的全生命週期基礎設施與能源成本 ($/kW)</strong>！透過調整發射成本、太陽能板、真空散熱板與折舊年限，實證為何 Starship 將入軌成本壓低至 <strong>&lt; $100/kg</strong> 是決定太空 AI 成敗的生死線。
               </p>
+              <!-- 情境一鍵切換鈕 -->
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+                <button class="tco-mode-btn ${this.launchCostPerKg >= 1000 ? 'active' : ''}" id="presetFalcon9">🚀 情境一：現行 Falcon 9 ($1,800/kg)</button>
+                <button class="tco-mode-btn ${this.launchCostPerKg >= 200 && this.launchCostPerKg < 1000 ? 'active' : ''}" id="presetStarshipEarly">🛸 情境二：Starship 初期 ($400/kg)</button>
+                <button class="tco-mode-btn ${this.launchCostPerKg < 200 ? 'active' : ''}" id="presetStarshipMature">⚡ 情境三：Starship 成熟複用 ($80/kg)</button>
+              </div>
             </div>
 
-            <!-- 核心省錢 Badge -->
-            <div class="tco-savings-badge" style="background:${badgeBg}; border-color:${badgeBorder};">
-              <div style="font-size:11px; color:var(--text-secondary);">
-                ${res.isSpaceCheaper ? `預估 ${res.years} 年總營運成本淨節省` : `發射成本過高 · 太空方案暫貴出`}
+            <!-- 結論看板 -->
+            <div class="tco-savings-badge" style="background:${badgeBg}; border-color:${badgeBorder}; min-width:250px;">
+              <div style="font-size:11px; color:var(--text-secondary); font-weight:700;">
+                ${r.isSpaceCheaper ? `✅ 太空每 kW 成本勝出（省 ${r.diffPct}%）` : `⚠️ 地面機房更划算（太空貴 ${r.diffPct}%）`}
               </div>
-              <div style="font-size:26px; font-weight:900; color:${badgeColor}; font-family:var(--font-mono);">
-                ${res.isSpaceCheaper ? '' : '+'}$${(Math.abs(res.savingsUsd) / 100000000).toFixed(2)} 億美元
+              <div style="font-size:24px; font-weight:900; color:${badgeColor}; font-family:var(--font-mono); margin:2px 0;">
+                ${r.isSpaceCheaper ? '-' : '+'}$${Math.abs(r.diffPerKw).toLocaleString()} / kW
               </div>
-              <div style="font-size:11.5px; color:${res.isSpaceCheaper ? '#d97706' : '#e11d48'}; font-weight:bold;">
-                約合新台幣 ${res.savingsTwdYi} 億元 (${res.isSpaceCheaper ? '-' : '+'}${res.savingsPct}%)
+              <div style="font-size:11.5px; color:var(--text-secondary);">
+                ${this.clusterMw} MW 總差額：<strong style="color:${badgeColor};">${r.isSpaceCheaper ? '省' : '多花'} NT$ ${r.totalSavingsTwdYi} 億元</strong>
+              </div>
+              <div style="font-size:10.5px; color:#d97706; font-weight:800; margin-top:4px;">
+                🎯 損益兩平發射成本：${r.breakEvenLaunchPerKg > 0 ? '$' + r.breakEvenLaunchPerKg + ' / kg' : '當前參數下無法打平'}
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 互動控制條 -->
-        <div class="tco-controls-panel">
+        <!-- 六大可調參數控制面板 -->
+        <div class="tco-controls-panel" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:18px;">
           <div class="tco-control-item">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <label style="font-size:13px; font-weight:700; color:var(--text-main);">
-                🎛️ 部署 AI 晶片總規模 (Cluster Scale)：
-              </label>
-              <span style="font-size:18px; font-weight:900; color:#0284c7; font-family:var(--font-mono);">
-                ${res.n.toLocaleString()} 顆晶片 (${(res.n / 1000).toFixed(0)} MW)
-              </span>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label style="font-size:12.5px; font-weight:800; color:var(--text-main);">🚀 發射成本 ($/kg)</label>
+              <span style="font-size:16px; font-weight:900; color:#6d28d9; font-family:var(--font-mono);">$${this.launchCostPerKg} / kg</span>
             </div>
-            <input type="range" id="gpuCountSlider" min="2000" max="50000" step="2000" value="${res.n}" class="tco-slider">
-            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); margin-top:4px;">
-              <span>2,000 顆 (2MW 節點)</span>
-              <span>10,000 顆 (10MW 標準叢集)</span>
-              <span>25,000 顆 (25MW 旗艦)</span>
-              <span>50,000 顆 (50MW 超算星雲)</span>
+            <input type="range" id="slLaunch" min="30" max="2000" step="10" value="${this.launchCostPerKg}" class="tco-slider">
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted);">
+              <span>$30 極致</span><span>$100 目標</span><span>$1,800 Falcon 9</span>
             </div>
           </div>
 
-          <div class="tco-control-item" style="max-width:360px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <label style="font-size:13px; font-weight:700; color:var(--text-main);">
-                🚀 Starship 星艦每公斤發射成本：
-              </label>
-              <span style="font-size:18px; font-weight:900; color:#6d28d9; font-family:var(--font-mono);">
-                $${res.launchCost} / kg
-              </span>
+          <div class="tco-control-item">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label style="font-size:12.5px; font-weight:800; color:var(--text-main);">☀️ 太空太陽能板單價 ($/kW)</label>
+              <span style="font-size:16px; font-weight:900; color:#d97706; font-family:var(--font-mono);">$${this.solarCostPerKw.toLocaleString()}</span>
             </div>
-            <input type="range" id="launchCostSlider" min="50" max="1000" step="25" value="${res.launchCost}" class="tco-slider">
-            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); margin-top:4px;">
-              <span>$50 (成熟星艦)</span>
-              <span>$120 (商業目標)</span>
-              <span style="color:#d97706; font-weight:bold;">$${res.breakEvenLaunchCost} (損益兩平)</span>
-              <span>$1,000 (早期高價)</span>
+            <input type="range" id="slSolar" min="1500" max="10000" step="250" value="${this.solarCostPerKw}" class="tco-slider">
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted);">
+              <span>$1,500 量產鈣鈦礦</span><span>$3,500 基準</span><span>$10,000 航太級</span>
+            </div>
+          </div>
+
+          <div class="tco-control-item">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label style="font-size:12.5px; font-weight:800; color:var(--text-main);">🧊 真空輻射散熱板單價 ($/kW)</label>
+              <span style="font-size:16px; font-weight:900; color:#0284c7; font-family:var(--font-mono);">$${this.radiatorCostPerKw.toLocaleString()}</span>
+            </div>
+            <input type="range" id="slRadiator" min="1000" max="8000" step="200" value="${this.radiatorCostPerKw}" class="tco-slider">
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted);">
+              <span>$1,000 輕量展開</span><span>$2,800 基準</span><span>$8,000 高階熱管</span>
+            </div>
+          </div>
+
+          <div class="tco-control-item">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label style="font-size:12.5px; font-weight:800; color:var(--text-main);">⏳ 硬體折舊／離軌壽命 (年)</label>
+              <span style="font-size:16px; font-weight:900; color:#059669; font-family:var(--font-mono);">${this.depreciationYears} 年</span>
+            </div>
+            <input type="range" id="slYears" min="3" max="8" step="1" value="${this.depreciationYears}" class="tco-slider">
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted);">
+              <span>3 年 (短壽命高折舊)</span><span>5 年 (星鏈標準)</span><span>8 年 (樂觀延長)</span>
+            </div>
+          </div>
+
+          <div class="tco-control-item">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label style="font-size:12.5px; font-weight:800; color:var(--text-main);">⚡ 地面 AI 專線電價 ($/kWh)</label>
+              <span style="font-size:16px; font-weight:900; color:#e11d48; font-family:var(--font-mono);">$${this.groundPowerPrice.toFixed(2)}</span>
+            </div>
+            <input type="range" id="slPower" min="0.06" max="0.24" step="0.01" value="${this.groundPowerPrice}" class="tco-slider">
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted);">
+              <span>$0.06 低電價區</span><span>$0.11 美歐平均</span><span>$0.24 缺電飆漲</span>
+            </div>
+          </div>
+
+          <div class="tco-control-item">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <label style="font-size:12.5px; font-weight:800; color:var(--text-main);">🏭 算力部署總規模 (MW)</label>
+              <span style="font-size:16px; font-weight:900; color:#4338ca; font-family:var(--font-mono);">${this.clusterMw} MW</span>
+            </div>
+            <input type="range" id="slMw" min="1" max="100" step="1" value="${this.clusterMw}" class="tco-slider">
+            <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted);">
+              <span>1 MW (千卡)</span><span>10 MW (萬卡)</span><span>100 MW (超算中心)</span>
             </div>
           </div>
         </div>
 
-        <!-- 兩大陣營對決卡片 -->
+        <!-- 視覺化每 kW 成本結構對比橫條圖 -->
+        <div style="background:var(--bg-card-sub); border:1px solid var(--border-subtle); border-radius:10px; padding:18px 20px; margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <strong style="font-size:14px; color:var(--text-main);">📊 每 1 kW 算力「能源＋基礎設施」${r.yrs} 年總成本堆疊對比（不含相同 GPU 採購價）</strong>
+            <span style="font-size:11px; color:var(--text-muted);">單位重量假設：${r.kgPerKw} kg / kW（含晶片、太陽能翼、輻射板與結構）</span>
+          </div>
+
+          <!-- 地面條 -->
+          <div style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+              <strong style="color:#e11d48;">🏢 地面資料中心：$${r.ground.infraTotal.toLocaleString()} / kW（年化 $${r.ground.perKwYr.toLocaleString()} / kW-yr）</strong>
+              <span style="color:var(--text-muted);">變電所土建 + ${r.yrs}年電費 + 水冷維運</span>
+            </div>
+            <div style="height:26px; background:var(--border-subtle); border-radius:6px; overflow:hidden; display:flex;">
+              <div style="width:${pct(r.ground.facility)}%; background:#fb7185; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; font-weight:700;" title="變電所與土建 CAPEX">土建 $${(r.ground.facility/1000).toFixed(1)}k</div>
+              <div style="width:${pct(r.ground.power)}%; background:#e11d48; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; font-weight:700;" title="電力費用">電費 $${(r.ground.power/1000).toFixed(1)}k</div>
+              <div style="width:${pct(r.ground.omWater)}%; background:#9f1239; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; font-weight:700;" title="水冷與維運">水冷 $${(r.ground.omWater/1000).toFixed(1)}k</div>
+            </div>
+          </div>
+
+          <!-- 太空條 -->
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+              <strong style="color:#059669;">🛰️ 太空軌道機房：$${r.space.infraTotal.toLocaleString()} / kW（年化 $${r.space.perKwYr.toLocaleString()} / kW-yr）</strong>
+              <span style="color:var(--text-muted);">星艦發射費 + 太陽能翼 + 真空輻射板 + 抗輻射溢價（電費 $0）</span>
+            </div>
+            <div style="height:26px; background:var(--border-subtle); border-radius:6px; overflow:hidden; display:flex;">
+              <div style="width:${pct(r.space.launch)}%; background:#6d28d9; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; font-weight:700;" title="火箭發射成本">發射 $${(r.space.launch/1000).toFixed(1)}k</div>
+              <div style="width:${pct(r.space.solar)}%; background:#d97706; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; font-weight:700;" title="太空太陽能">太陽能 $${(r.space.solar/1000).toFixed(1)}k</div>
+              <div style="width:${pct(r.space.radiator)}%; background:#0284c7; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; font-weight:700;" title="真空輻射散熱板">散熱 $${(r.space.radiator/1000).toFixed(1)}k</div>
+              <div style="width:${pct(r.space.radOverhead)}%; background:#059669; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; font-weight:700;" title="抗輻射與冗餘">抗輻射 $${(r.space.radOverhead/1000).toFixed(1)}k</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 物理瓶頸現實檢驗列 (呼應反方觀點) -->
+        <div style="background:rgba(217, 119, 6, 0.08); border:1px solid rgba(217, 119, 6, 0.3); border-radius:10px; padding:14px 18px; margin-bottom:20px; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+          <div>
+            <div style="font-size:11px; color:#b45309; font-weight:800;">🔥 真空散熱物理現實（Stefan-Boltzmann）</div>
+            <div style="font-size:16px; font-weight:900; color:var(--text-main); font-family:var(--font-mono);">${r.radiatorAreaSqm.toLocaleString()} m² 輻射板</div>
+            <div style="font-size:11px; color:var(--text-secondary);">相當於 <strong>${r.basketballCourts} 座標準籃球場</strong>面積，為工程最大難點</div>
+          </div>
+          <div>
+            <div style="font-size:11px; color:#5b21b6; font-weight:800;">🚀 總發射載荷與星艦趟次</div>
+            <div style="font-size:16px; font-weight:900; color:var(--text-main); font-family:var(--font-mono);">${r.totalLaunchTons.toLocaleString()} 公噸</div>
+            <div style="font-size:11px; color:var(--text-secondary);">需約 <strong>${r.starshipFlights} 趟</strong> Starship 星艦（單次 150 噸）</div>
+          </div>
+          <div>
+            <div style="font-size:11px; color:#047857; font-weight:800;">⚡ 幫地球省下的電網負擔</div>
+            <div style="font-size:16px; font-weight:900; color:var(--text-main); font-family:var(--font-mono);">${r.savedElectricityYiKwh} 億度電</div>
+            <div style="font-size:11px; color:var(--text-secondary);">${r.yrs} 年免除地面電網併網排隊與蒸發冷卻水耗</div>
+          </div>
+        </div>
+
+        <!-- 兩大陣營詳細拆解卡片 -->
         <div class="tco-compare-grid">
-          <!-- 地面 AI 機房 -->
           <div class="tco-card" style="border-top:3px solid #e11d48;">
             <div class="tco-card-header">
               <div>
-                <h4 style="font-size:16px; font-weight:900; color:var(--text-main);">🏢 地面傳統 AI 資料中心 (Ground)</h4>
-                <div style="font-size:11px; color:var(--text-muted);">面臨嚴重的缺電、缺水與變電所擴建死局</div>
+                <h4 style="font-size:15.5px; font-weight:900; color:var(--text-main);">🏢 地面傳統 AI 資料中心（每 kW 拆解）</h4>
+                <div style="font-size:11px; color:var(--text-muted);">優點：易維修、散熱成熟；缺點：缺電、缺水、併網排隊 5 年</div>
               </div>
-              <span class="fin-badge-red">高能耗代價</span>
+              <span class="fin-badge-red">$${r.ground.perKwYr.toLocaleString()}/kW-yr</span>
             </div>
-
-            <div class="tco-metric-main">
-              <div style="font-size:11px; color:var(--text-muted);">${res.years} 年總持有成本 (Total TCO)</div>
-              <div style="font-size:24px; font-weight:900; color:#e11d48; font-family:var(--font-mono);">
-                $${(res.ground.total / 100000000).toFixed(2)} 億美元
-              </div>
-              <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;">
-                累計消耗地面電能：<strong style="color:var(--text-main);">${res.savedKwhYi} 億度電</strong>
-              </div>
-            </div>
-
             <div class="tco-breakdown-list">
-              <div class="tco-breakdown-row">
-                <span style="color:var(--text-secondary);">💻 晶片與液冷伺服器硬體：</span>
-                <strong style="font-family:var(--font-mono);">$${(res.ground.hardware / 1000000).toFixed(1)} M</strong>
-              </div>
-              <div class="tco-breakdown-row">
-                <span style="color:#e11d48;">🏗️ 變電所、電力基建與機房土建：</span>
-                <strong style="color:#e11d48; font-family:var(--font-mono);">$${(res.ground.facility / 1000000).toFixed(1)} M</strong>
-              </div>
-              <div class="tco-breakdown-row">
-                <span style="color:#e11d48;">⚡ ${res.years} 年專線電力費用 (PUE 1.25)：</span>
-                <strong style="color:#e11d48; font-family:var(--font-mono);">$${(res.ground.power / 1000000).toFixed(1)} M</strong>
-              </div>
-              <div class="tco-breakdown-row">
-                <span style="color:var(--text-secondary);">💧 蒸發冷卻水耗、維運與碳費：</span>
-                <strong style="font-family:var(--font-mono);">$${(res.ground.waterCarbon / 1000000).toFixed(1)} M</strong>
-              </div>
-            </div>
-
-            <div class="tco-card-footer" style="color:var(--text-muted);">
-              ⚠️ 致命痛點：大型科技巨頭因電網併網排隊需等待 4~7 年，面臨「有卡無電」與巨額基礎設施資本支出。
+              <div class="tco-breakdown-row"><span>🏗️ 變電所、土建與液冷基建攤提：</span><strong style="font-family:var(--font-mono);">$${r.ground.facility.toLocaleString()} / kW</strong></div>
+              <div class="tco-breakdown-row"><span style="color:#e11d48;">⚡ ${r.yrs} 年電力費用 (PUE 1.25 × $${this.groundPowerPrice.toFixed(2)})：</span><strong style="color:#e11d48; font-family:var(--font-mono);">$${r.ground.power.toLocaleString()} / kW</strong></div>
+              <div class="tco-breakdown-row"><span>💧 水冷補水、人力維運與碳費：</span><strong style="font-family:var(--font-mono);">$${r.ground.omWater.toLocaleString()} / kW</strong></div>
+              <div class="tco-breakdown-row" style="font-weight:900; padding-top:6px;"><span>📌 合計基礎設施與能源成本：</span><strong style="color:#e11d48; font-family:var(--font-mono);">$${r.ground.infraTotal.toLocaleString()} / kW</strong></div>
             </div>
           </div>
 
-          <!-- 太空軌道 AI 機房 -->
           <div class="tco-card" style="border-top:3px solid #059669;">
             <div class="tco-card-header">
               <div>
-                <h4 style="font-size:16px; font-weight:900; color:var(--text-main);">🛰️ Starmind 太空軌道 AI 資料中心 (Orbital)</h4>
-                <div style="font-size:11px; color:var(--text-muted);">零電費、零水耗、利用 1,361 W/m² 無窮恆星太陽能</div>
+                <h4 style="font-size:15.5px; font-weight:900; color:var(--text-main);">🛰️ 太空軌道 AI 資料中心（每 kW 拆解）</h4>
+                <div style="font-size:11px; color:var(--text-muted);">優點：零電費、零水耗；缺點：無法維修、${r.yrs} 年強制折舊歸零</div>
               </div>
-              <span class="${res.isSpaceCheaper ? 'fin-badge-green' : 'fin-badge-purple'}">
-                ${res.isSpaceCheaper ? '成本勝出解方' : '等待星艦降本'}
-              </span>
+              <span class="${r.isSpaceCheaper ? 'fin-badge-green' : 'fin-badge-red'}">$${r.space.perKwYr.toLocaleString()}/kW-yr</span>
             </div>
-
-            <div class="tco-metric-main">
-              <div style="font-size:11px; color:var(--text-muted);">${res.years} 年總持有成本 (Total TCO)</div>
-              <div style="font-size:24px; font-weight:900; color:#059669; font-family:var(--font-mono);">
-                $${(res.space.total / 100000000).toFixed(2)} 億美元
-              </div>
-              <div style="font-size:11px; color:#059669; margin-top:2px;">
-                發射總酬載重量：<strong style="font-family:var(--font-mono);">${(res.space.weightKg / 1000).toFixed(0)} 公噸</strong> (約 ${(res.space.weightKg / 150000).toFixed(1)} 趟星艦)
-              </div>
-            </div>
-
             <div class="tco-breakdown-list">
-              <div class="tco-breakdown-row">
-                <span style="color:var(--text-secondary);">🛡️ 抗輻射加固運算模組與輕量載體：</span>
-                <strong style="font-family:var(--font-mono);">$${(res.space.hardware / 1000000).toFixed(1)} M</strong>
-              </div>
-              <div class="tco-breakdown-row">
-                <span style="color:#6d28d9;">🚀 Starship 星艦入軌發射費：</span>
-                <strong style="color:#6d28d9; font-family:var(--font-mono);">$${(res.space.launch / 1000000).toFixed(1)} M</strong>
-              </div>
-              <div class="tco-breakdown-row">
-                <span style="color:var(--text-secondary);">☀️ 展開式鈣鈦礦/砷化鎵太陽能翼：</span>
-                <strong style="font-family:var(--font-mono);">$${(res.space.solar / 1000000).toFixed(1)} M</strong>
-              </div>
-              <div class="tco-breakdown-row">
-                <span style="color:var(--text-secondary);">🧊 軌道真空熱輻射板散熱系統：</span>
-                <strong style="font-family:var(--font-mono);">$${(res.space.radiator / 1000000).toFixed(1)} M</strong>
-              </div>
-              <div class="tco-breakdown-row" style="background:rgba(5,150,105,0.06); padding:4px 6px; border-radius:4px;">
-                <span style="color:#059669; font-weight:bold;">⚡ ${res.years} 年軌道電費與冷卻水耗：</span>
-                <strong style="color:#059669; font-family:var(--font-mono); font-weight:900;">$0 (完全免費！)</strong>
-              </div>
-            </div>
-
-            <div class="tco-card-footer" style="color:var(--text-muted);">
-              ✅ 顛覆優勢：繞過地面電網卡關，${res.years} 年節省 <strong>${res.savedKwhYi} 億度電</strong> 與 <strong>${res.savedWaterTons.toLocaleString()} 噸</strong> 冷卻淡水！
+              <div class="tco-breakdown-row"><span style="color:#6d28d9;">🚀 火箭發射費 (${r.kgPerKw} kg × $${this.launchCostPerKg}/kg)：</span><strong style="color:#6d28d9; font-family:var(--font-mono);">$${r.space.launch.toLocaleString()} / kW</strong></div>
+              <div class="tco-breakdown-row"><span>☀️ 展開式太空太陽能陣列：</span><strong style="font-family:var(--font-mono);">$${r.space.solar.toLocaleString()} / kW</strong></div>
+              <div class="tco-breakdown-row"><span>🧊 真空紅外熱輻射散熱板：</span><strong style="font-family:var(--font-mono);">$${r.space.radiator.toLocaleString()} / kW</strong></div>
+              <div class="tco-breakdown-row"><span>☢️ 抗輻射加固／冗餘算力折損 (+12%)：</span><strong style="font-family:var(--font-mono);">$${r.space.radOverhead.toLocaleString()} / kW</strong></div>
+              <div class="tco-breakdown-row" style="background:rgba(5,150,105,0.06); padding:4px 6px; border-radius:4px;"><span style="color:#059669; font-weight:700;">⚡ ${r.yrs} 年軌道電費與水耗：</span><strong style="color:#059669; font-family:var(--font-mono);">$0 / kW</strong></div>
+              <div class="tco-breakdown-row" style="font-weight:900; padding-top:6px;"><span>📌 合計基礎設施與發射成本：</span><strong style="color:#059669; font-family:var(--font-mono);">$${r.space.infraTotal.toLocaleString()} / kW</strong></div>
             </div>
           </div>
         </div>
@@ -288,20 +344,28 @@ class SpaceTcoCalculator {
   }
 
   bindEvents() {
-    const gpuSlider = this.container.querySelector("#gpuCountSlider");
-    const launchSlider = this.container.querySelector("#launchCostSlider");
+    const bind = (id, prop, isFloat = false) => {
+      const el = this.container.querySelector(`#${id}`);
+      if (el) {
+        el.addEventListener("input", (e) => {
+          this[prop] = isFloat ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
+          this.render();
+        });
+      }
+    };
+    bind("slLaunch", "launchCostPerKg");
+    bind("slSolar", "solarCostPerKw");
+    bind("slRadiator", "radiatorCostPerKw");
+    bind("slYears", "depreciationYears");
+    bind("slPower", "groundPowerPrice", true);
+    bind("slMw", "clusterMw");
 
-    if (gpuSlider) {
-      gpuSlider.addEventListener("input", (e) => {
-        this.setGpuCount(e.target.value);
-      });
-    }
-
-    if (launchSlider) {
-      launchSlider.addEventListener("input", (e) => {
-        this.setLaunchCost(e.target.value);
-      });
-    }
+    const p1 = this.container.querySelector("#presetFalcon9");
+    const p2 = this.container.querySelector("#presetStarshipEarly");
+    const p3 = this.container.querySelector("#presetStarshipMature");
+    if (p1) p1.addEventListener("click", () => this.applyPreset("falcon9"));
+    if (p2) p2.addEventListener("click", () => this.applyPreset("starship_early"));
+    if (p3) p3.addEventListener("click", () => this.applyPreset("starship_mature"));
   }
 }
 

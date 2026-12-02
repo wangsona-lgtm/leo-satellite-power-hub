@@ -17,89 +17,126 @@
       <div class="brand-logo">🛰️</div>
       <div class="brand-text">
         <h1>全球低軌衛星上下游產業鏈 × 馬斯克太空發電戰情觀測站</h1>
-        <p>GLOBAL LEO SATELLITE ECOSYSTEM & SPACE-BASED SOLAR POWER TERMINAL</p>
+        <p>GLOBAL LEO SATELLITE ECOSYSTEM · MULTI-CONSTELLATION & SPACE POWER TERMINAL</p>
       </div>
     </div>
     <div class="nav-meta">
+      <button id="glossaryModalBtn" class="theme-toggle-btn" title="開啟航太專有名詞小辭典">
+        <span>📖</span>
+        <span>名詞小辭典</span>
+      </button>
+      <button id="syncCelesTrakBtn" class="theme-toggle-btn" title="從 CelesTrak 公開星曆同步最新在軌衛星數">
+        <span>🔄</span>
+        <span id="celestrakBtnText">同步 CelesTrak</span>
+      </button>
       <button id="themeToggleBtn" class="theme-toggle-btn" title="切換深色 / 淺色模式">
         <span class="theme-icon">☀️</span>
         <span class="theme-text">淺色模式</span>
       </button>
-      <div class="live-pill">
-        <span class="live-dot"></span>
-        <span>FCC 核准百萬星鏈 · 軌道算力在線</span>
-      </div>
-      <span style="color:var(--text-muted);">最後更新：2026-11-30</span>
+      <span style="color:var(--text-muted); font-size:11.5px;">更新：2026-12-02</span>
     </div>
   </header>
 
   <!-- 分頁導航選單 (Tab Navigation) -->
   <nav class="tabs-header">
     <button class="tab-btn active" data-tab="tab-blueprint">
-      <span>🌐</span> 低軌衛星與太空發電產業鏈圖譜
+      <span>🌐</span> 上中下游產業鏈圖譜
+    </button>
+    <button class="tab-btn" data-tab="tab-constellations">
+      <span>🛰️</span> 全球競爭星座 × 技術原理
     </button>
     <button class="tab-btn" data-tab="tab-starmind">
-      <span>🚀</span> 馬斯克 Starmind 太空算力 × 太空太陽能專案
+      <span>🚀</span> Starmind × 風險與里程碑
     </button>
     <button class="tab-btn" data-tab="tab-tco">
-      <span>🧮</span> 軌道 AI vs 地面機房 5 年 TCO 試算器
+      <span>🧮</span> 每 kW 經濟性試算器
+    </button>
+    <button class="tab-btn" data-tab="tab-taiwan">
+      <span>🇹🇼</span> 台灣在地脈絡與韌性
     </button>
     <button class="tab-btn" data-tab="tab-stocks">
-      <span>📡</span> 全球與台灣太空發電 × 衛星概念股戰情室
+      <span>📡</span> 概念股戰情室（含曝險度）
     </button>
     <button class="tab-btn" data-tab="tab-financials">
-      <span>📊</span> 概念股財務矩陣與 ROIC-WACC 評級大表
+      <span>📊</span> 財務矩陣與曝險評級
     </button>
   </nav>
 
   <!-- 主內容容器 -->
   <main class="main-container">
 
-    <!-- 即時關鍵大盤指標 (Market KPIs) -->
+    <!-- 即時關鍵大盤指標 (Market KPIs + CelesTrak Live Sync) -->
     <section class="kpi-ticker-grid" id="kpiTickerContainer"></section>
+
+    <!-- 快捷小辭典互動提示列 -->
+    <div id="glossaryQuickBar" class="glossary-quick-bar"></div>
 
     <!-- 分頁一：低軌衛星與太空發電產業鏈全景圖譜 -->
     <section id="tab-blueprint" class="tab-pane active">
-      <!-- 0. 高解析上下游雙主軸全景架構圖 -->
       <div id="panoramaDiagramContainer"></div>
-
-      <!-- 1. 互動式上下游供應鏈動態拓撲 -->
       <div id="satelliteVisualizerContainer"></div>
-      
-      <!-- 2. 三大層級詳細賽道清單 -->
       <div id="satelliteTierCardsContainer"></div>
     </section>
 
-    <!-- 分頁二：馬斯克 Starmind 太空算力 × 太空太陽能深度專案 -->
+    <!-- 分頁二：全球五大競爭星座對照 × 技術原理圖解 -->
+    <section id="tab-constellations" class="tab-pane">
+      <div id="constellationsContainer"></div>
+    </section>
+
+    <!-- 分頁三：馬斯克 Starmind 專案 × 風險反方觀點 × 里程碑時間軸 -->
     <section id="tab-starmind" class="tab-pane">
       <div id="starmindProjectContainer"></div>
     </section>
 
-    <!-- 分頁三：軌道 AI vs 地面機房 3 年 TCO 試算器 -->
+    <!-- 分頁四：太空 vs 地面 每 kW 經濟性試算器 -->
     <section id="tab-tco" class="tab-pane">
       <div id="spaceTcoContainer"></div>
     </section>
 
-    <!-- 分頁四：全球與台灣太空能源 × 低軌衛星概念股戰情室 -->
+    <!-- 分頁五：台灣在地脈絡（TASA B5G / 中華電信多軌 / Starlink 法規 / 國防韌性） -->
+    <section id="tab-taiwan" class="tab-pane">
+      <div id="taiwanContextContainer"></div>
+    </section>
+
+    <!-- 分頁六：全球與台灣概念股戰情室（含多維度篩選與衛星營收曝險度） -->
     <section id="tab-stocks" class="tab-pane">
       <div id="stocksWarRoomContainer"></div>
     </section>
 
-    <!-- 分頁五：概念股財務指標與 ROIC-WACC 評級大表 -->
+    <!-- 分頁七：概念股財務指標與營收曝險評級大表 -->
     <section id="tab-financials" class="tab-pane">
       <div id="financialsContainer"></div>
     </section>
 
   </main>
 
+  <!-- 全站懸停名詞小辭典浮動框 (Global Hover Tooltip) -->
+  <div id="globalGlossaryTooltip" class="glossary-tooltip" role="tooltip" aria-hidden="true"></div>
+
+  <!-- 完整名詞小辭典彈窗 (Glossary Modal) -->
+  <div id="glossaryModalOverlay" class="glossary-modal-overlay" aria-hidden="true">
+    <div class="glossary-modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--border-subtle); margin-bottom:14px;">
+        <div>
+          <h3 style="font-size:17px; font-weight:900; color:var(--text-main);">📖 航太與低軌衛星專有名詞小辭典</h3>
+          <p style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">頁面內所有帶虛線底線之專有名詞，皆支援「滑鼠移過即顯示解釋」</p>
+        </div>
+        <button id="closeGlossaryModal" class="sat-reset-btn">✕ 關閉</button>
+      </div>
+      <div id="glossaryModalContent" class="glossary-modal-grid"></div>
+    </div>
+  </div>
+
   <!-- 頁尾 -->
   <footer class="hub-footer">
-    <p>全球低軌衛星上下游產業鏈 × 馬斯克太空發電與軌道算力戰情觀測站 · 涵蓋毫米波高頻、太空 HDI/CCL、星間雷射通訊、鈣鈦礦太空太陽能與 Starship 星艦運載</p>
-    <p style="margin-top:4px; color:var(--text-muted);">研究數據僅供產業、學術與航太科技投資參考，不構成任何具體投資建議</p>
+    <p>全球低軌衛星上下游產業鏈 × 馬斯克太空發電戰情觀測站 · 涵蓋全球五大競爭星座、物理風險反方視角、每 kW 經濟試算、台灣韌性通訊與台廠真實營收曝險度</p>
+    <p style="margin-top:4px; color:var(--text-muted);">即時在軌衛星數串接 CelesTrak 公開星曆（GP Data）；財務與曝險估算僅供研究參考，不構成任何投資建議</p>
   </footer>
 
   <!-- 引入數據庫與邏輯腳本 -->
   <script src="js/satellite_data.js"></script>
+  <script src="js/extended_data.js"></script>
+  <script src="js/tech_diagrams.js"></script>
   <script src="js/visualizer.js"></script>
   <script src="js/tco_calculator.js"></script>
   <script src="js/app.js"></script>
