@@ -13,7 +13,32 @@ class SpaceTcoCalculator {
     this.radiatorCostPerKw = 2800;// 真空熱輻射散熱板單價 ($/kW, 含熱管)
     this.depreciationYears = 5;   // 折舊年限 / 衛星離軌壽命 (年)
     this.groundPowerPrice = 0.11; // 地面 AI 專線電價 ($/kWh)
+    this.coolingModel = "leo_realistic"; // 'musk_ideal' | 'leo_realistic' | 'iss_actual'
     this.init();
+  }
+
+  getCoolingSpec() {
+    const map = {
+      musk_ideal: {
+        label: "馬斯克理想值 (1,300 W/m² · 63°C 無遮蔽)",
+        fluxWPerSqm: 1300,
+        radKgPerKw: 7,
+        baseKgPerKw: 18 // 晶片6 + 太陽能8 + 結構4
+      },
+      leo_realistic: {
+        label: "550 km 低軌修正 (750 W/m² · 扣30%地球遮蔽與180W紅外)",
+        fluxWPerSqm: 750,
+        radKgPerKw: 12,
+        baseKgPerKw: 18
+      },
+      iss_actual: {
+        label: "國際太空站 ISS 實測 (147 W/m² · 3°C 氨冷卻液)",
+        fluxWPerSqm: 147,
+        radKgPerKw: 48,
+        baseKgPerKw: 18
+      }
+    };
+    return map[this.coolingModel] || map.leo_realistic;
   }
 
   init() {
@@ -60,8 +85,8 @@ class SpaceTcoCalculator {
     const groundTotalPerKw = itChipPerKw + groundInfraEnergyPerKw;
 
     // === B. 太空軌道資料中心每 kW 成本拆解 ($/kW) ===
-    // 單位 kW 系統總重量：運算模組 (~6 kg) + 太陽能陣列 (~8 kg) + 真空輻射散熱板 (~12 kg) + 衛星本體結構 (~4 kg) = 30 kg/kW
-    const kgPerKw = 30;
+    const coolSpec = this.getCoolingSpec();
+    const kgPerKw = coolSpec.baseKgPerKw + coolSpec.radKgPerKw;
     const spaceLaunchPerKw = Math.round(kgPerKw * this.launchCostPerKg);
     const spaceSolarPerKw = this.solarCostPerKw;
     const spaceRadiatorPerKw = this.radiatorCostPerKw;
@@ -87,15 +112,16 @@ class SpaceTcoCalculator {
     const totalSavingsTwdYi = ((Math.abs(totalSavingsUsd) * 32.2) / 100000000).toFixed(1);
     const diffPct = ((Math.abs(diffPerKw) / groundInfraEnergyPerKw) * 100).toFixed(1);
 
-    // 物理檢驗：Stefan-Boltzmann 真空輻射散熱板面積 (~1.55 m² / kW at 330K 雙面淨輻射)
-    const radiatorAreaSqm = Math.round(totalKw * 1.55);
-    const basketballCourts = (radiatorAreaSqm / 420).toFixed(1);
+    // 物理檢驗：依據選定散熱模型計算所需輻射板面積與太陽能板面積 (250 W/m²)
+    const radiatorAreaSqm = Math.round((totalKw * 1000) / coolSpec.fluxWPerSqm);
+    const issMultiples = (radiatorAreaSqm / 475).toFixed(1); // ISS 六具主散熱器總面積 ≈ 475 m²
+    const solarAreaSqm = Math.round((totalKw * 1000) / 250); // 250 W/m² -> 4 m²/kW
     const totalLaunchTons = Math.round((totalKw * kgPerKw) / 1000);
     const starshipFlights = (totalLaunchTons / 150).toFixed(1);
     const savedElectricityYiKwh = ((groundKwhPerKw * totalKw) / 100000000).toFixed(2);
 
     return {
-      totalKw, yrs, kgPerKw,
+      totalKw, yrs, kgPerKw, coolSpec,
       ground: {
         facility: groundFacilityPerKw,
         power: groundPowerPerKw,
@@ -120,7 +146,8 @@ class SpaceTcoCalculator {
       totalSavingsTwdYi,
       diffPct,
       radiatorAreaSqm,
-      basketballCourts,
+      issMultiples,
+      solarAreaSqm,
       totalLaunchTons,
       starshipFlights,
       savedElectricityYiKwh
@@ -282,22 +309,37 @@ class SpaceTcoCalculator {
           </div>
         </div>
 
-        <!-- 物理瓶頸現實檢驗列 (呼應反方觀點) -->
-        <div style="background:rgba(217, 119, 6, 0.08); border:1px solid rgba(217, 119, 6, 0.3); border-radius:10px; padding:14px 18px; margin-bottom:20px; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
-          <div>
-            <div style="font-size:11px; color:#b45309; font-weight:800;">🔥 真空散熱物理現實（Stefan-Boltzmann）</div>
-            <div style="font-size:16px; font-weight:900; color:var(--text-main); font-family:var(--font-mono);">${r.radiatorAreaSqm.toLocaleString()} m² 輻射板</div>
-            <div style="font-size:11px; color:var(--text-secondary);">相當於 <strong>${r.basketballCourts} 座標準籃球場</strong>面積，為工程最大難點</div>
+        <!-- 物理瓶頸現實檢驗列（可切換馬斯克 1,300 W/m² vs. 550km 低軌修正 vs. ISS 147 W/m²） -->
+        <div style="background:rgba(217, 119, 6, 0.08); border:1px solid rgba(217, 119, 6, 0.3); border-radius:10px; padding:14px 18px; margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <strong style="font-size:12.5px; color:#b45309;">🔥 切換真空散熱物理模型（直接影響輻射板面積與火箭發射總重量）：</strong>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="tco-mode-btn ${this.coolingModel === 'musk_ideal' ? 'active' : ''}" id="coolMuskBtn" style="padding:5px 10px; font-size:11px;">馬斯克理想 1,300 W/m² (63°C)</button>
+              <button class="tco-mode-btn ${this.coolingModel === 'leo_realistic' ? 'active' : ''}" id="coolLeoBtn" style="padding:5px 10px; font-size:11px;">550km 低軌修正 750 W/m²</button>
+              <button class="tco-mode-btn ${this.coolingModel === 'iss_actual' ? 'active' : ''}" id="coolIssBtn" style="padding:5px 10px; font-size:11px;">ISS 實測 147 W/m² (3°C)</button>
+            </div>
           </div>
-          <div>
-            <div style="font-size:11px; color:#5b21b6; font-weight:800;">🚀 總發射載荷與星艦趟次</div>
-            <div style="font-size:16px; font-weight:900; color:var(--text-main); font-family:var(--font-mono);">${r.totalLaunchTons.toLocaleString()} 公噸</div>
-            <div style="font-size:11px; color:var(--text-secondary);">需約 <strong>${r.starshipFlights} 趟</strong> Starship 星艦（單次 150 噸）</div>
-          </div>
-          <div>
-            <div style="font-size:11px; color:#047857; font-weight:800;">⚡ 幫地球省下的電網負擔</div>
-            <div style="font-size:16px; font-weight:900; color:var(--text-main); font-family:var(--font-mono);">${r.savedElectricityYiKwh} 億度電</div>
-            <div style="font-size:11px; color:var(--text-secondary);">${r.yrs} 年免除地面電網併網排隊與蒸發冷卻水耗</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px;">
+            <div>
+              <div style="font-size:11px; color:#b45309; font-weight:800;">🧊 所需真空熱輻射板面積</div>
+              <div style="font-size:16px; font-weight:900; color:var(--text-main); font-family:var(--font-mono);">${r.radiatorAreaSqm.toLocaleString()} m²</div>
+              <div style="font-size:11px; color:var(--text-secondary);">約為國際太空站主散熱器的 <strong>${r.issMultiples} 倍</strong>（散熱效率 ${r.coolSpec.fluxWPerSqm} W/m²）</div>
+            </div>
+            <div>
+              <div style="font-size:11px; color:#0284c7; font-weight:800;">☀️ 所需太空太陽能板面積 (250 W/m²)</div>
+              <div style="font-size:16px; font-weight:900; color:var(--text-main); font-family:var(--font-mono);">${r.solarAreaSqm.toLocaleString()} m²</div>
+              <div style="font-size:11px; color:var(--text-secondary);">相當於 <strong>${(r.solarAreaSqm / 1000000).toFixed(3)} 平方公里</strong>（未計地影儲能）</div>
+            </div>
+            <div>
+              <div style="font-size:11px; color:#5b21b6; font-weight:800;">🚀 總發射載荷 (${r.kgPerKw} kg/kW)</div>
+              <div style="font-size:16px; font-weight:900; color:var(--text-main); font-family:var(--font-mono);">${r.totalLaunchTons.toLocaleString()} 公噸</div>
+              <div style="font-size:11px; color:var(--text-secondary);">需約 <strong>${r.starshipFlights} 趟</strong> Starship 星艦（單次 150 噸）</div>
+            </div>
+            <div>
+              <div style="font-size:11px; color:#047857; font-weight:800;">⚡ 幫地球省下的電網負擔</div>
+              <div style="font-size:16px; font-weight:900; color:var(--text-main); font-family:var(--font-mono);">${r.savedElectricityYiKwh} 億度電</div>
+              <div style="font-size:11px; color:var(--text-secondary);">${r.yrs} 年免除地面電網併網排隊與冷卻水耗</div>
+            </div>
           </div>
         </div>
 
@@ -366,6 +408,14 @@ class SpaceTcoCalculator {
     if (p1) p1.addEventListener("click", () => this.applyPreset("falcon9"));
     if (p2) p2.addEventListener("click", () => this.applyPreset("starship_early"));
     if (p3) p3.addEventListener("click", () => this.applyPreset("starship_mature"));
+
+    const bindCool = (id, model) => {
+      const btn = this.container.querySelector(`#${id}`);
+      if (btn) btn.addEventListener("click", () => { this.coolingModel = model; this.render(); });
+    };
+    bindCool("coolMuskBtn", "musk_ideal");
+    bindCool("coolLeoBtn", "leo_realistic");
+    bindCool("coolIssBtn", "iss_actual");
   }
 }
 

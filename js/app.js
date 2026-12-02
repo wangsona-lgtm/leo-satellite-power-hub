@@ -657,6 +657,93 @@ function renderStarmindSection() {
       </div>
     </div>
 
+    <!-- 🔥 馬斯克 vs. 物理學界：真空散熱熱力學實測拆解與精選影音 -->
+    ${ext.coolingPhysicsDebate ? `
+      <div class="arch-table-card" style="margin-bottom:28px;">
+        <div class="arch-table-header">
+          <div>
+            <h3 style="font-size:17px; font-weight:900; color:var(--text-main); display:flex; align-items:center; gap:8px;">
+              <span>🌡️</span> 專題深剖：馬斯克說太空散熱比地面容易——真空不是保溫瓶嗎？
+            </h3>
+            <p style="font-size:12px; color:var(--text-secondary); margin-top:3px;">
+              ${ext.coolingPhysicsDebate.subtitle}
+            </p>
+          </div>
+          <span class="fin-badge-red">熱力學 T⁴ 實測對照</span>
+        </div>
+        <div class="arch-table-wrapper">
+          <table class="arch-spec-table">
+            <thead>
+              <tr>
+                <th>散熱情境假設</th>
+                <th>散熱板工作溫度</th>
+                <th style="color:#e11d48;">單位散熱密度 (W/m²)</th>
+                <th style="color:#4338ca;">1 GW 機房所需散熱板面積</th>
+                <th>物理前提與軌道修正說明</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ext.coolingPhysicsDebate.benchmarks.map(b => `
+                <tr>
+                  <td><span class="${b.badge}">${b.caseName}</span></td>
+                  <td style="font-family:var(--font-mono); font-weight:700;">${b.temp}</td>
+                  <td style="font-family:var(--font-mono); font-weight:900; color:#e11d48;">${b.flux}</td>
+                  <td style="font-family:var(--font-mono); font-weight:800; color:#4338ca; white-space:normal;">${b.areaPerGw}</td>
+                  <td style="font-size:11.5px; color:var(--text-secondary); white-space:normal; max-width:380px; line-height:1.55;">${b.assumption}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 三方專家觀點對決 -->
+        <div style="padding:18px 20px; background:var(--bg-card-sub); border-top:1px solid var(--border-subtle);">
+          <div style="font-size:13px; font-weight:900; color:var(--text-main); margin-bottom:10px;">💬 三方重磅觀點對決（樂觀派 × 物理質疑派 × 創投務實派）</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:12px;">
+            ${ext.coolingPhysicsDebate.voices.map(v => `
+              <div style="background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:8px; padding:12px 14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                  <strong style="font-size:12.5px; color:var(--text-main);">${v.speaker}</strong>
+                  <span class="${v.badge}">${v.stance}</span>
+                </div>
+                <p style="font-size:11.5px; color:var(--text-secondary); line-height:1.6;">${v.quote}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- 🎬 精選正反 YouTube Shorts 觀點卡片 -->
+      <div style="margin-bottom:30px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+          <h3 style="font-size:17px; font-weight:900; color:var(--text-main); display:flex; align-items:center; gap:8px;">
+            <span>🎬</span> 精選正反影音解析（台廠訂單視角 × 物理散熱檢驗）
+          </h3>
+          <span class="fin-badge-cyan">點選可直接於站內播放或前往 YouTube</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:18px;">
+          ${ext.coolingPhysicsDebate.featuredVideos.map(vid => `
+            <div style="background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:12px; padding:18px; box-shadow:var(--card-shadow); display:flex; flex-direction:column; gap:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div>
+                  <span class="${vid.badge}" style="display:inline-block; margin-bottom:6px;">${vid.stance}</span>
+                  <h4 style="font-size:14.5px; font-weight:900; color:var(--text-main); line-height:1.4;">${vid.title}</h4>
+                  <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">創作者：${vid.author}</div>
+                </div>
+                <a href="${vid.url}" target="_blank" rel="noopener" class="sat-reset-btn" style="text-decoration:none; white-space:nowrap;">▶ YouTube 開啟</a>
+              </div>
+              <div style="position:relative; width:100%; max-width:300px; aspect-ratio:9/16; margin:0 auto; border-radius:10px; overflow:hidden; border:1px solid var(--border-subtle); background:#0f172a;">
+                <iframe src="https://www.youtube.com/embed/${vid.id}" title="${vid.title}" style="width:100%; height:100%; border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+              </div>
+              <ul style="margin-left:18px; font-size:11.5px; color:var(--text-secondary); line-height:1.6; display:flex; flex-direction:column; gap:5px;">
+                ${vid.takeaways.map(t => `<li>${highlightGlossary(t)}</li>`).join('')}
+              </ul>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+
     <!-- ⏳ 關鍵事件時間軸／里程碑（明確區分「✅ 已發生」與「🔭 預期」） -->
     <div style="margin-bottom:30px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">

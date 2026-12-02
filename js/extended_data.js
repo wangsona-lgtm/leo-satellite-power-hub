@@ -246,7 +246,84 @@ window.EXTENDED_SPACE_DATA = {
     ]
   },
 
-  // 5. 航太與低軌衛星專有名詞小辭典 (Hover Tooltip Glossary)
+  // 5. 馬斯克 vs. 物理學界：太空散熱熱力學實測對照與精選影音
+  coolingPhysicsDebate: {
+    subtitle: "馬斯克宣稱「太空幫晶片散熱比地球更容易」——真的是這樣嗎？依據 Stefan-Boltzmann 定律（P = εσAT⁴）還原理想值、550 km 低軌實況與國際太空站 (ISS) 實績：",
+    benchmarks: [
+      {
+        caseName: "馬斯克 X 貼文理想值",
+        temp: "63°C (336 K)",
+        flux: "~1,300 W/m²",
+        areaPerGw: "0.77 km²（約 ISS 的 1,600 倍）",
+        assumption: "雙面高發射率 ε=0.9、正反面皆無地球／太陽／衛星本體遮蔽；搭配 250 W/m² 太陽能板（1 GW 需 4 km²），得出散熱板僅太陽能板 1/5 面積。",
+        badge: "fin-badge-purple"
+      },
+      {
+        caseName: "550 km 真實低軌修正",
+        temp: "55~63°C",
+        flux: "~650 ~ 800 W/m²",
+        areaPerGw: "1.25 ~ 1.54 km²（ISS 的 2,600~3,200 倍）",
+        assumption: "在 550 km 低軌，地球遮蔽約 30% 天空視角；散熱板朝地那面每 m² 反而會吸收約 180 W 地球長波紅外線（尚未計入反射日光），淨散熱效率顯著下修。",
+        badge: "fin-badge-cyan"
+      },
+      {
+        caseName: "國際太空站 (ISS) 實測值",
+        temp: "約 3°C (氨冷卻液)",
+        flux: "~147 W/m²",
+        areaPerGw: "6.80 km²（ISS 的 14,300 倍）",
+        assumption: "ISS 六具主散熱器總展開面積約 475 m²、設計最高排熱 70 kW。因須冷卻艙內設備工作溫度極低，依 T⁴ 定律輻射功率僅為 63°C 的零頭。",
+        badge: "fin-badge-red"
+      }
+    ],
+    voices: [
+      {
+        speaker: "Elon Musk（SpaceX / xAI）",
+        stance: "多方樂觀派",
+        badge: "fin-badge-green",
+        quote: "「背對太陽的鋁散熱板每 m² 可散掉約 1,300 W，太陽能板每 m² 發電 250 W，因此散熱板只需太陽能板的 1/5，在太空散熱比地面容易得多。」"
+      },
+      {
+        speaker: "Jan Broersen（荷蘭烏特勒支大學教授）",
+        stance: "反方物理質疑派",
+        badge: "fin-badge-red",
+        quote: "「真空其實是最好的隔熱體（就像保溫瓶），在缺乏對流的太空打造超大規模 AI 資料中心極不可能成真，至少這輩子很難看到。」"
+      },
+      {
+        speaker: "Shaun Maguire（紅杉資本合夥人）",
+        stance: "務實工程關鍵派",
+        badge: "fin-badge-purple",
+        quote: "「太空散熱整體確實比地面困難得多；但這場戰役的難處幾乎全壓在『Starship 能不能夠便宜地把這些龐大散熱板與結構重量送上軌道』。」"
+      }
+    ],
+    featuredVideos: [
+      {
+        id: "JlOTfomMITA",
+        stance: "📈 多方產業鏈視角",
+        badge: "fin-badge-green",
+        title: "馬斯克要把 AI 送上太空！SpaceX 聯手輝達，台灣衛星供應鏈誰先吃到訂單？",
+        author: "Mani",
+        url: "https://www.youtube.com/shorts/JlOTfomMITA",
+        takeaways: [
+          "解析 SpaceX 計畫部署百萬顆運算衛星並結合 NVIDIA 算力打造軌道 AI 資料中心的長期藍圖。",
+          "點名台灣受惠核心：台積電 (2330) 先進晶片、鴻海 (2317) 系統組裝、華通 (2313) 衛星本體 HDI 板，以及同時切入 SpaceX 與 Amazon Kuiper 的高頻通訊隱形冠軍（昇達科 3491）。"
+        ]
+      },
+      {
+        id: "xFZFC6jYL1o",
+        stance: "🔬 物理熱力學反方檢驗",
+        badge: "fin-badge-red",
+        title: "馬斯克說太空散熱比地面容易：真空不是保溫瓶嗎？",
+        author: "fOx Hsiao",
+        url: "https://www.youtube.com/shorts/xFZFC6jYL1o",
+        takeaways: [
+          "以 Stefan-Boltzmann 定律還原馬斯克 1,300 W/m²（63°C、雙面無遮蔽）與 550 km 真實低軌（地球遮蔽 30%、反向吸收 180 W/m² 紅外線）的巨大落差。",
+          "以國際太空站 (ISS) 實測 147 W/m² 對照，估算 1 GW 太空機房需 0.77 km² 散熱板（ISS 的 1,600 倍）與 4 km² 太陽能板，點出 Starship 發射成本才是核心決勝點。"
+        ]
+      }
+    ]
+  },
+
+  // 6. 航太與低軌衛星專有名詞小辭典 (Hover Tooltip Glossary)
   glossary: {
     "ISL": {
       full: "Inter-Satellite Link（星間雷射光通訊鏈路）",
